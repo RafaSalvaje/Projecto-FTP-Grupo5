@@ -8,10 +8,10 @@ terraform {
 }
 
 provider "aws" {
-  region = "us-east-1" 
+  region = "us-east-1" # Cambia a eu-south-2 si trabajáis en la región de España
 }
 
-# Obtener la ultima AMI de Amazon Linux 2023
+# Obtener la última AMI de Amazon Linux 2023
 data "aws_ami" "amazon_linux_2023" {
   most_recent = true
   owners      = ["amazon"]
@@ -67,7 +67,7 @@ resource "aws_security_group" "ftps_sg" {
 resource "aws_instance" "ftp_server" {
   ami                    = data.aws_ami.amazon_linux_2023.id
   instance_type          = "t3.micro"
-  key_name               = "vockey" # Cambia por el nombre de tu Key Pair en AWS
+  key_name               = "vockey" # Sustituye por el nombre de tu Key Pair en AWS
   vpc_security_group_ids = [aws_security_group.ftps_sg.id]
 
   user_data = <<-EOF
@@ -107,11 +107,11 @@ resource "aws_instance" "ftp_server" {
               EOF
 
   tags = {
-    Name = "FTP-Server-Grupo5-cahir"
+    Name = "FTP-Server-Grupo5-dominipolt"
   }
 }
 
-# IP Elastica y asociacion a la instancia
+# IP Elástica y asociación a la instancia
 resource "aws_eip" "ftp_eip" {
   domain = "vpc"
   tags = {
