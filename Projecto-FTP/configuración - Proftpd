@@ -1,0 +1,113 @@
+
+configuración completa de /usr/local/etc/proftpd.conf
+
+ServerName                      "Servidor FTPS Grupo 5 - ftp.dominipolt.cat"
+ServerType                      standalone
+DefaultServer                   on
+Port                            21
+UseIPv6                         off
+Umask                           002
+MaxInstances                    30
+PidFile                         /usr/local/var/proftpd.pid
+
+MasqueradeAddress               ftp.dominipolt.cat
+PassivePorts                    30000 30100
+
+User                            nobody
+Group                           nobody
+
+AuthUserFile                    /usr/local/etc/ftpd.passwd
+AuthGroupFile                   /usr/local/etc/ftpd.group
+AuthOrder                       mod_auth_file.c mod_auth_unix.c
+RequireValidShell               off
+
+# Enjaulamiento (Chroot)
+DefaultRoot                     / rafael
+DefaultRoot                     /home/informatica asix
+DefaultRoot                     ~
+
+# 1. Carpeta raíz "/" (Solo rafael)
+<Directory />
+  AllowOverwrite                on
+</Directory>
+
+# 2. Usuario anónimo local ("convidat") en /home/institut
+<Anonymous /home/institut>
+  User                          convidat
+  Group                         vftp
+  UserAlias                     anonymous convidat
+  AnonRequirePassword           off
+  RequireValidShell             off
+  AllowOverwrite                off
+
+  <Limit LOGIN>
+    AllowAll
+  </Limit>
+  <Limit READ RETR STOR STOU APPE>
+    AllowAll
+  </Limit>
+  <Limit WRITE DELE RNFR RNTO MKD XMKD RMD XRMD>
+    DenyAll
+  </Limit>
+</Anonymous>
+
+<Directory /home/institut>
+  AllowOverwrite                on
+  <Limit ALL>
+    AllowUser rafael
+  </Limit>
+</Directory>
+
+# 3. Carpeta personal "~" (Escalable a cualquier usuario virtual)
+<Directory /home/usuaris/*>
+  AllowOverwrite                on
+  <Limit READ RETR STOR STOU APPE RNFR RNTO MKD XMKD>
+    AllowAll
+  </Limit>
+  <Limit DELE RMD XRMD>
+    AllowUser rafael
+    DenyAll
+  </Limit>
+</Directory>
+
+# 4. Carpeta /home/informatica (Grupo virtual "asix")
+<Directory /home/informatica>
+  AllowOverwrite                on
+  <Limit LOGIN CWD XCWD PWD XPWD LIST NLST STAT SIZE MDTM READ RETR STOR STOU APPE RNFR RNTO DELE>
+    AllowUser rafael
+    AllowGroup asix
+    DenyAll
+  </Limit>
+  <Limit MKD XMKD RMD XRMD>
+    AllowUser rafael
+    DenyAll
+  </Limit>
+</Directory>
+
+# 5. FTPS forzado (SSL/TLS)
+<IfModule mod_tls.c>
+  TLSEngine                     on
+  TLSLog                        /var/log/proftpd/tls.log
+  TLSProtocol                   TLSv1.2 TLSv1.3
+  TLSRSACertificateFile         /usr/local/etc/ssl/proftpd.cert.pem
+  TLSRSACertificateKeyFile      /usr/local/etc/ssl/proftpd.key.pem
+  TLSVerifyClient               off
+  TLSOptions                    NoSessionReuseRequired
+  TLSRequired                   on
+</IfModule>
+
+# 6. Cuotas de transferencia
+<IfModule mod_quotatab.c>
+  QuotaEngine                   on
+  QuotaLog                      /var/log/proftpd/quota.log
+  QuotaShowQuotas               on
+  QuotaLimitTable               file:/usr/local/etc/ftpquota.limittab
+  QuotaTallyTable               file:/usr/local/etc/ftpquota.tallytab
+</IfModule>
+EOF
+
+# 4. Comprobar sintaxis, arrancar y verificar estado
+/usr/local/sbin/proftpd -t
+systemctl enable --now proftpd
+systemctl status proftpd
+ss -tulpn | grep :21
