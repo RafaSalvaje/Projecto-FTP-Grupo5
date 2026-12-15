@@ -1,6 +1,3 @@
-
-configuración completa de /usr/local/etc/proftpd.conf
-
 ServerName                      "Servidor FTPS Grupo 5 - ftp.dominipolt.cat"
 ServerType                      standalone
 DefaultServer                   on
@@ -10,28 +7,31 @@ Umask                           002
 MaxInstances                    30
 PidFile                         /usr/local/var/proftpd.pid
 
+# Resolución pasiva detrás de la IP Elástica de AWS
 MasqueradeAddress               ftp.dominipolt.cat
 PassivePorts                    30000 30100
 
 User                            nobody
 Group                           nobody
 
+# Autenticación combinada: usuarios virtuales + usuario local anónimo
 AuthUserFile                    /usr/local/etc/ftpd.passwd
 AuthGroupFile                   /usr/local/etc/ftpd.group
 AuthOrder                       mod_auth_file.c mod_auth_unix.c
 RequireValidShell               off
 
-# Enjaulamiento (Chroot)
+# ENJAULAMIENTO (CHROOT) - Orden de prioridad
 DefaultRoot                     / rafael
 DefaultRoot                     /home/informatica asix
 DefaultRoot                     ~
 
-# 1. Carpeta raíz "/" (Solo rafael)
+
+#  CARPETA RAÍZ "/" (Solo rafael, sin permitir/denegar acciones aquí)
 <Directory />
   AllowOverwrite                on
 </Directory>
 
-# 2. Usuario anónimo local ("convidat") en /home/institut
+# 2. USUARIO ANÓNIMO LOCAL ("convidat") EN /home/institut
 <Anonymous /home/institut>
   User                          convidat
   Group                         vftp
@@ -43,9 +43,13 @@ DefaultRoot                     ~
   <Limit LOGIN>
     AllowAll
   </Limit>
+
+  # Leer, descargar y subir ficheros nuevos: SÍ
   <Limit READ RETR STOR STOU APPE>
     AllowAll
   </Limit>
+
+  # Modificar/renombrar, borrar ficheros, crear y borrar directorios: NO
   <Limit WRITE DELE RNFR RNTO MKD XMKD RMD XRMD>
     DenyAll
   </Limit>
@@ -58,33 +62,44 @@ DefaultRoot                     ~
   </Limit>
 </Directory>
 
-# 3. Carpeta personal "~" (Escalable a cualquier usuario virtual)
+# CARPETA PERSONAL "~" (Escalable a cualquier usuario virtual)
 <Directory /home/usuaris/*>
   AllowOverwrite                on
+
+  # Leer, modificar/renombrar, subir, bajar y crear directorios: SÍ
   <Limit READ RETR STOR STOU APPE RNFR RNTO MKD XMKD>
     AllowAll
   </Limit>
+
+  # Borrar ficheros y borrar directorios: NO (excepto rafael)
   <Limit DELE RMD XRMD>
     AllowUser rafael
     DenyAll
   </Limit>
 </Directory>
 
-# 4. Carpeta /home/informatica (Grupo virtual "asix")
+#  CARPETA /home/informatica (Grupo virtual "asix")
+
 <Directory /home/informatica>
   AllowOverwrite                on
+
+  # Leer, modificar, borrar ficheros, subir y bajar: SÍ para grupo asix y rafael
   <Limit LOGIN CWD XCWD PWD XPWD LIST NLST STAT SIZE MDTM READ RETR STOR STOU APPE RNFR RNTO DELE>
     AllowUser rafael
     AllowGroup asix
     DenyAll
   </Limit>
+
+  # Crear directorios y borrar directorios: NO (excepto rafael)
   <Limit MKD XMKD RMD XRMD>
     AllowUser rafael
     DenyAll
   </Limit>
 </Directory>
 
-# 5. FTPS forzado (SSL/TLS)
+
+# 5. CONFIGURACIÓN FTPS FORZADO (SSL/TLS)
+
 <IfModule mod_tls.c>
   TLSEngine                     on
   TLSLog                        /var/log/proftpd/tls.log
@@ -96,7 +111,7 @@ DefaultRoot                     ~
   TLSRequired                   on
 </IfModule>
 
-# 6. Cuotas de transferencia
+# 6. CUOTAS DE TRANSFERENCIA
 <IfModule mod_quotatab.c>
   QuotaEngine                   on
   QuotaLog                      /var/log/proftpd/quota.log
@@ -104,10 +119,3 @@ DefaultRoot                     ~
   QuotaLimitTable               file:/usr/local/etc/ftpquota.limittab
   QuotaTallyTable               file:/usr/local/etc/ftpquota.tallytab
 </IfModule>
-EOF
-
-# 4. Comprobar sintaxis, arrancar y verificar estado
-/usr/local/sbin/proftpd -t
-systemctl enable --now proftpd
-systemctl status proftpd
-ss -tulpn | grep :21
