@@ -20,13 +20,12 @@ AuthGroupFile                   /usr/local/etc/ftpd.group
 AuthOrder                       mod_auth_file.c mod_auth_unix.c
 RequireValidShell               off
 
-# ENJAULAMIENTO (CHROOT) - Orden de prioridad
-DefaultRoot                     / rafael
+# ENJAULAMIENTO (CHROOT) - Orden estricto de prioridad
+DefaultRoot                     / superadmin
 DefaultRoot                     /home/informatica asix
 DefaultRoot                     ~
 
-
-#  CARPETA RAÍZ "/" (Solo rafael, sin permitir/denegar acciones aquí)
+# 1. CARPETA RAÍZ "/" (Solo superusuario rafael)
 <Directory />
   AllowOverwrite                on
 </Directory>
@@ -62,7 +61,7 @@ DefaultRoot                     ~
   </Limit>
 </Directory>
 
-# CARPETA PERSONAL "~" (Escalable a cualquier usuario virtual)
+# 3. CARPETA PERSONAL "~" (Escalable a cualquier usuario virtual)
 <Directory /home/usuaris/*>
   AllowOverwrite                on
 
@@ -78,8 +77,7 @@ DefaultRoot                     ~
   </Limit>
 </Directory>
 
-#  CARPETA /home/informatica (Grupo virtual "asix")
-
+# 4. CARPETA /home/informatica (Grupo virtual "asix")
 <Directory /home/informatica>
   AllowOverwrite                on
 
@@ -97,9 +95,7 @@ DefaultRoot                     ~
   </Limit>
 </Directory>
 
-
 # 5. CONFIGURACIÓN FTPS FORZADO (SSL/TLS)
-
 <IfModule mod_tls.c>
   TLSEngine                     on
   TLSLog                        /var/log/proftpd/tls.log
