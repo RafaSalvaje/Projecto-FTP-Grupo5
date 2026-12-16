@@ -25,7 +25,7 @@ DefaultRoot                     / superadmin
 DefaultRoot                     /home/informatica asix
 DefaultRoot                     ~
 
-# 1. CARPETA RAÍZ "/" (Solo superusuario rafael)
+# 1. CARPETA RAÍZ "/" (Solo superusuario rafael - sin reglas Limit)
 <Directory />
   AllowOverwrite                on
 </Directory>
@@ -58,6 +58,7 @@ DefaultRoot                     ~
   AllowOverwrite                on
   <Limit ALL>
     AllowUser rafael
+    DenyAll
   </Limit>
 </Directory>
 
